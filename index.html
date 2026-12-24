@@ -68,4 +68,391 @@
     .filter-tabs { display: inline-flex; background: var(--surface); padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
     .filter-tab { border: none; background: transparent; color: var(--text-muted); padding: 6px 12px; font-size: 0.82rem; border-radius: 8px; }
     .filter-tab.active { background: var(--primary); color: #fff; }
-    .settings-toggles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--borde
+    .settings-toggles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; }
+    .toggle-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+    .section-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
+    .section-header { padding: 12px 14px; background: var(--surface-sub); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .section-title { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .section-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot-fixed { background: #2563eb; }
+    .dot-variable { background: #f59e0b; }
+    .dot-onetime { background: #8b5cf6; }
+    .section-meta { font-size: 0.78rem; color: var(--text-muted); }
+    .section-list { list-style: none; margin: 0; padding: 0; }
+    .item-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .item-row:last-child { border-bottom: none; }
+    .item-row.checked { background: #fafafa; }
+    .item-check { width: 24px; height: 24px; min-width: 24px; border-radius: 7px; border: 2px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center; color: transparent; font-size: 0.9rem; font-weight: 900; padding: 0; }
+    .item-row.checked .item-check { background: var(--success); border-color: var(--success); color: #fff; }
+    .item-main { flex: 1; min-width: 0; }
+    .item-name { font-size: 0.95rem; font-weight: 600; word-break: break-word; }
+    .item-row.checked .item-name { text-decoration: line-through; color: var(--text-muted); }
+    .item-note { font-size: 0.76rem; color: var(--text-muted); margin-top: 1px; }
+    .item-amount { font-size: 0.95rem; font-weight: 700; white-space: nowrap; padding: 4px 6px; border-radius: 6px; }
+    .item-amount.editable { cursor: pointer; background: #fffbeb; border: 1px dashed #f59e0b; color: #92400e; }
+    .item-amount-input { width: 96px; padding: 4px 6px; font-size: 0.92rem; font-weight: 700; border: 1px solid var(--primary); border-radius: 6px; text-align: right; }
+    .item-actions { display: flex; align-items: center; gap: 2px; }
+    .empty-state { padding: 20px 14px; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+    .fab { position: fixed; right: 18px; bottom: 20px; background: var(--primary); color: #fff; border: none; border-radius: 999px; padding: 13px 20px; font-size: 0.95rem; font-weight: 700; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35); z-index: 30; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.45); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); width: 100%; max-width: 420px; border-radius: 16px; padding: 20px; }
+    .modal h2 { margin: 0 0 14px; font-size: 1.05rem; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: #fff; color: var(--text); }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="title-group">
+        <h1>毎月の支出チェック <span class="month-badge" id="currentMonthBadge">----年--月</span></h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnExport">書き出し</button>
+        <button type="button" id="btnImport">読み込み</button>
+        <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;" />
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="toast-banner" id="toastBanner">
+      <span id="toastText"></span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" id="btnUndo" style="display:none;">元に戻す</button>
+        <button type="button" id="btnCloseToast">✕</button>
+      </div>
+    </div>
+
+    <section class="summary-card">
+      <div class="summary-grid">
+        <div class="summary-item"><div class="summary-label">今月の合計</div><div class="summary-value" id="totalAmount">¥0</div></div>
+        <div class="summary-item"><div class="summary-label">支払い済み</div><div class="summary-value paid" id="paidAmount">¥0</div></div>
+        <div class="summary-item"><div class="summary-label">残り</div><div class="summary-value remain" id="remainAmount">¥0</div></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">0 / 0 件</div>
+      </div>
+    </section>
+
+    <div class="controls-bar">
+      <div class="filter-tabs">
+        <button type="button" class="filter-tab active" data-filter="all">すべて</button>
+        <button type="button" class="filter-tab" data-filter="unpaid">未払いのみ</button>
+        <button type="button" class="filter-tab" data-filter="paid">支払い済み</button>
+      </div>
+      <button type="button" id="btnResetAll" class="btn-danger-text" style="border:1px solid var(--border); background:#fff;">一括リセット</button>
+    </div>
+
+    <div class="settings-toggles">
+      <label class="toggle-label"><input type="checkbox" id="toggleAutoReset" /> 毎月1日に自動リセット</label>
+      <label class="toggle-label"><input type="checkbox" id="toggleDeleteOnetime" /> リセット時に「今月だけ」の済みを削除</label>
+    </div>
+
+    <div id="sectionsContainer"></div>
+  </main>
+
+  <button type="button" class="fab" id="btnAddGlobal">＋ 項目を追加</button>
+
+  <div class="modal-backdrop" id="itemModal">
+    <div class="modal">
+      <h2 id="modalTitle">項目を追加</h2>
+      <form id="itemForm">
+        <input type="hidden" id="editItemId" />
+        <div class="form-group">
+          <label for="itemCategory">エリア</label>
+          <select id="itemCategory" required>
+            <option value="fixed">毎月・固定額</option>
+            <option value="variable">毎月・変動額</option>
+            <option value="onetime">今月だけ</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="itemName">項目名</label><input type="text" id="itemName" required /></div>
+        <div class="form-group"><label for="itemAmount">金額（円）</label><input type="number" id="itemAmount" min="0" step="1" required /></div>
+        <div class="form-group"><label for="itemNote">メモ（任意）</label><input type="text" id="itemNote" /></div>
+        <div class="modal-footer">
+          <button type="button" id="btnCancelModal">キャンセル</button>
+          <button type="submit" class="btn-primary">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "monthly_expense_checklist_v2";
+      const CATEGORIES = [
+        { id: "fixed", title: "毎月・固定額", dotClass: "dot-fixed" },
+        { id: "variable", title: "毎月・変動額", dotClass: "dot-variable" },
+        { id: "onetime", title: "今月だけ", dotClass: "dot-onetime" }
+      ];
+      function getCurrentMonthKey() {
+        const d = new Date();
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      }
+      function formatMonthLabel(key) {
+        const p = key.split("-");
+        return p[0] + "年" + Number(p[1]) + "月";
+      }
+      function yen(n) { return "¥" + Number(n || 0).toLocaleString("ja-JP"); }
+      function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+      function getDefaultState() {
+        return {
+          lastMonth: getCurrentMonthKey(),
+          settings: { autoReset: true, deleteOnetimeOnReset: true },
+          items: [
+            { id: uid(), category: "fixed", name: "家賃", amount: 55000, note: "月末引き落とし", checked: false },
+            { id: uid(), category: "variable", name: "電気・ガス・水道", amount: 12000, note: "金額をタップして更新", checked: false },
+            { id: uid(), category: "onetime", name: "日用品まとめ買い", amount: 3000, note: "今月だけ", checked: false }
+          ]
+        };
+      }
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.items)) return getDefaultState();
+          return {
+            lastMonth: parsed.lastMonth || getCurrentMonthKey(),
+            settings: {
+              autoReset: parsed.settings && typeof parsed.settings.autoReset === "boolean" ? parsed.settings.autoReset : true,
+              deleteOnetimeOnReset: parsed.settings && typeof parsed.settings.deleteOnetimeOnReset === "boolean" ? parsed.settings.deleteOnetimeOnReset : true
+            },
+            items: parsed.items
+          };
+        } catch (e) { return getDefaultState(); }
+      }
+      function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+      let state = loadState();
+      let currentFilter = "all";
+      let undoSnapshot = null;
+      let toastTimer = null;
+
+      const monthBadge = document.getElementById("currentMonthBadge");
+      const totalAmountEl = document.getElementById("totalAmount");
+      const paidAmountEl = document.getElementById("paidAmount");
+      const remainAmountEl = document.getElementById("remainAmount");
+      const progressFillEl = document.getElementById("progressFill");
+      const progressTextEl = document.getElementById("progressText");
+      const sectionsContainer = document.getElementById("sectionsContainer");
+      const toggleAutoReset = document.getElementById("toggleAutoReset");
+      const toggleDeleteOnetime = document.getElementById("toggleDeleteOnetime");
+      const toastBanner = document.getElementById("toastBanner");
+      const toastText = document.getElementById("toastText");
+      const btnUndo = document.getElementById("btnUndo");
+      const itemModal = document.getElementById("itemModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const itemForm = document.getElementById("itemForm");
+      const editItemId = document.getElementById("editItemId");
+      const itemCategory = document.getElementById("itemCategory");
+      const itemName = document.getElementById("itemName");
+      const itemAmount = document.getElementById("itemAmount");
+      const itemNote = document.getElementById("itemNote");
+      const importFileInput = document.getElementById("importFileInput");
+
+      function showToast(msg, allowUndo) {
+        toastText.textContent = msg;
+        btnUndo.style.display = allowUndo ? "inline-flex" : "none";
+        toastBanner.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastBanner.classList.remove("show"), allowUndo ? 8000 : 4000);
+      }
+      function performReset(msg) {
+        undoSnapshot = JSON.parse(JSON.stringify(state.items));
+        if (state.settings.deleteOnetimeOnReset) {
+          state.items = state.items.filter(it => !(it.category === "onetime" && it.checked));
+        }
+        state.items.forEach(it => { it.checked = false; });
+        saveState(); render(); showToast(msg, true);
+      }
+      function checkMonthlyAutoReset() {
+        const nowKey = getCurrentMonthKey();
+        if (state.lastMonth !== nowKey) {
+          state.lastMonth = nowKey;
+          if (state.settings.autoReset) {
+            performReset(formatMonthLabel(nowKey) + "になったため、チェックを自動リセットしました。");
+          } else { saveState(); }
+        }
+      }
+      function render() {
+        const nowKey = getCurrentMonthKey();
+        monthBadge.textContent = formatMonthLabel(nowKey);
+        toggleAutoReset.checked = state.settings.autoReset;
+        toggleDeleteOnetime.checked = state.settings.deleteOnetimeOnReset;
+
+        let total = 0, paid = 0, doneCount = 0;
+        state.items.forEach(it => {
+          total += Number(it.amount || 0);
+          if (it.checked) { paid += Number(it.amount || 0); doneCount++; }
+        });
+        const count = state.items.length;
+        const pct = count === 0 ? 0 : Math.round((doneCount / count) * 100);
+        totalAmountEl.textContent = yen(total);
+        paidAmountEl.textContent = yen(paid);
+        remainAmountEl.textContent = yen(total - paid);
+        progressFillEl.style.width = pct + "%";
+        progressTextEl.textContent = doneCount + " / " + count + " 件 (" + pct + "%)";
+
+        document.querySelectorAll(".filter-tab").forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-filter") === currentFilter);
+        });
+
+        sectionsContainer.innerHTML = "";
+        CATEGORIES.forEach(cat => {
+          const allCat = state.items.filter(it => it.category === cat.id);
+          const visible = allCat.filter(it => currentFilter === "unpaid" ? !it.checked : currentFilter === "paid" ? it.checked : true);
+          const catTotal = allCat.reduce((s, it) => s + Number(it.amount || 0), 0);
+          const catDone = allCat.filter(it => it.checked).length;
+
+          const card = document.createElement("section");
+          card.className = "section-card";
+          const header = document.createElement("div");
+          header.className = "section-header";
+          header.innerHTML = '<div><div class="section-title"><span class="section-dot ' + cat.dotClass + '"></span>' + cat.title + '</div><div class="section-meta">小計 ' + yen(catTotal) + ' ・ ' + catDone + '/' + allCat.length + '件</div></div>';
+          const addBtn = document.createElement("button");
+          addBtn.type = "button"; addBtn.className = "btn-icon"; addBtn.textContent = "＋";
+          addBtn.addEventListener("click", () => openAddModal(cat.id));
+          header.appendChild(addBtn);
+          card.appendChild(header);
+
+          if (visible.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.textContent = allCat.length === 0 ? "項目がありません。「＋」から追加できます。" : "該当する項目はありません。";
+            card.appendChild(empty);
+          } else {
+            const ul = document.createElement("ul");
+            ul.className = "section-list";
+            visible.forEach(it => {
+              const li = document.createElement("li");
+              li.className = "item-row" + (it.checked ? " checked" : "");
+              const checkBtn = document.createElement("button");
+              checkBtn.type = "button"; checkBtn.className = "item-check"; checkBtn.textContent = "✓";
+              checkBtn.addEventListener("click", () => { it.checked = !it.checked; saveState(); render(); });
+
+              const main = document.createElement("div");
+              main.className = "item-main";
+              main.innerHTML = '<div class="item-name">' + it.name + '</div>' + (it.note ? '<div class="item-note">' + it.note + '</div>' : '');
+
+              const amountEl = document.createElement("div");
+              amountEl.className = "item-amount" + (cat.id === "variable" && !it.checked ? " editable" : "");
+              amountEl.textContent = yen(it.amount);
+              if (cat.id === "variable" && !it.checked) {
+                amountEl.addEventListener("click", () => {
+                  const input = document.createElement("input");
+                  input.type = "number"; input.min = "0"; input.step = "1"; input.value = it.amount; input.className = "item-amount-input";
+                  amountEl.replaceWith(input); input.focus(); input.select();
+                  const commit = () => {
+                    const val = Number(input.value);
+                    if (!Number.isNaN(val) && val >= 0) { it.amount = Math.round(val); saveState(); }
+                    render();
+                  };
+                  input.addEventListener("blur", commit);
+                  input.addEventListener("keydown", e => { if (e.key === "Enter") commit(); if (e.key === "Escape") render(); });
+                });
+              }
+
+              const actions = document.createElement("div");
+              actions.className = "item-actions";
+              const editBtn = document.createElement("button");
+              editBtn.type = "button"; editBtn.className = "btn-icon"; editBtn.textContent = "✎";
+              editBtn.addEventListener("click", () => openEditModal(it));
+              const delBtn = document.createElement("button");
+              delBtn.type = "button"; delBtn.className = "btn-icon btn-danger-text"; delBtn.textContent = "🗑";
+              delBtn.addEventListener("click", () => {
+                if (confirm("「" + it.name + "」を削除しますか？")) {
+                  undoSnapshot = JSON.parse(JSON.stringify(state.items));
+                  state.items = state.items.filter(x => x.id !== it.id);
+                  saveState(); render(); showToast("「" + it.name + "」を削除しました。", true);
+                }
+              });
+              actions.appendChild(editBtn); actions.appendChild(delBtn);
+              li.appendChild(checkBtn); li.appendChild(main); li.appendChild(amountEl); li.appendChild(actions);
+              ul.appendChild(li);
+            });
+            card.appendChild(ul);
+          }
+          sectionsContainer.appendChild(card);
+        });
+      }
+      function openAddModal(catId) {
+        modalTitle.textContent = "項目を追加"; editItemId.value = ""; itemCategory.value = catId || "fixed";
+        itemName.value = ""; itemAmount.value = ""; itemNote.value = ""; itemModal.classList.add("open");
+      }
+      function openEditModal(it) {
+        modalTitle.textContent = "項目を編集"; editItemId.value = it.id; itemCategory.value = it.category;
+        itemName.value = it.name; itemAmount.value = it.amount; itemNote.value = it.note || ""; itemModal.classList.add("open");
+      }
+      function closeModal() { itemModal.classList.remove("open"); }
+
+      document.getElementById("btnAddGlobal").addEventListener("click", () => openAddModal("fixed"));
+      document.getElementById("btnCancelModal").addEventListener("click", closeModal);
+      itemModal.addEventListener("click", e => { if (e.target === itemModal) closeModal(); });
+      itemForm.addEventListener("submit", e => {
+        e.preventDefault();
+        const id = editItemId.value, cat = itemCategory.value, name = itemName.value.trim();
+        const amount = Math.max(0, Math.round(Number(itemAmount.value || 0))), note = itemNote.value.trim();
+        if (!name) return;
+        if (id) {
+          const target = state.items.find(it => it.id === id);
+          if (target) { target.category = cat; target.name = name; target.amount = amount; target.note = note; }
+        } else {
+          state.items.push({ id: uid(), category: cat, name, amount, note, checked: false });
+        }
+        saveState(); closeModal(); render();
+      });
+      document.querySelectorAll(".filter-tab").forEach(btn => {
+        btn.addEventListener("click", () => { currentFilter = btn.getAttribute("data-filter"); render(); });
+      });
+      toggleAutoReset.addEventListener("change", () => { state.settings.autoReset = toggleAutoReset.checked; saveState(); });
+      toggleDeleteOnetime.addEventListener("change", () => { state.settings.deleteOnetimeOnReset = toggleDeleteOnetime.checked; saveState(); });
+      document.getElementById("btnResetAll").addEventListener("click", () => {
+        if (confirm("チェックをリセットしますか？")) performReset("チェックをリセットしました。");
+      });
+      btnUndo.addEventListener("click", () => {
+        if (undoSnapshot) { state.items = undoSnapshot; undoSnapshot = null; saveState(); render(); toastBanner.classList.remove("show"); }
+      });
+      document.getElementById("btnCloseToast").addEventListener("click", () => toastBanner.classList.remove("show"));
+      document.getElementById("btnExport").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = url; a.download = "expense_backup_" + getCurrentMonthKey() + ".json";
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      });
+      document.getElementById("btnImport").addEventListener("click", () => importFileInput.click());
+      importFileInput.addEventListener("change", e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result));
+            if (!data || !Array.isArray(data.items)) throw new Error();
+            undoSnapshot = JSON.parse(JSON.stringify(state.items));
+            state = {
+              lastMonth: data.lastMonth || getCurrentMonthKey(),
+              settings: {
+                autoReset: data.settings && typeof data.settings.autoReset === "boolean" ? data.settings.autoReset : true,
+                deleteOnetimeOnReset: data.settings && typeof data.settings.deleteOnetimeOnReset === "boolean" ? data.settings.deleteOnetimeOnReset : true
+              },
+              items: data.items
+            };
+            saveState(); render(); showToast("バックアップから復元しました。", true);
+          } catch (_) { alert("JSONファイルを読み込めませんでした。"); }
+          finally { importFileInput.value = ""; }
+        };
+        reader.readAsText(file);
+      });
+
+      checkMonthlyAutoReset();
+      render();
+    })();
+  </script>
+</body>
+</html>
